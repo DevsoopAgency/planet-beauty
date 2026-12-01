@@ -15,6 +15,7 @@
         "slide_YiCbye": {
           "type": "_slide",
           "name": "Black Friday 25",
+          "disabled": true,
           "settings": {
             "media_type_1": "image",
             "image_1": "shopify://shop_images/PB_BFCM_BF25_banner_desktop_2880x960_ecacdd76-a284-4c79-b7f7-d7ac9f9d17c8.png",
@@ -438,7 +439,6 @@
         "slide_H9AYRR": {
           "type": "_slide",
           "name": "GHD Spped dryer",
-          "disabled": true,
           "settings": {
             "media_type_1": "image",
             "image_1": "shopify://shop_images/GHD_Hero_Banner.png",
@@ -610,7 +610,7 @@
         "custom_height_desktop": 70,
         "content_position": "on-media",
         "content_position_mobile": "",
-        "color_scheme": "",
+        "color_scheme": "scheme-3",
         "icons_style": "arrows_large",
         "icons_shape": "none",
         "slideshow_controls_style": "dots",
