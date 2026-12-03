@@ -63,6 +63,19 @@
         el.textContent = String(count);
         el.setAttribute('data-minicart-count', String(count));
       });
+
+      // ADA 4.1.2: keep the header cart link's name in sync with the count
+      document.querySelectorAll('[data-minicart-toggle]').forEach(function (link) {
+        var base = (link.getAttribute('aria-label') || 'Cart').replace(/\s*\d+\s*$/, '');
+        link.setAttribute('aria-label', base + ' ' + count);
+      });
+
+      // ADA 4.1.3: announce through the header's existing status region
+      var live = document.querySelector('[data-testid="cart-count-live-region"]');
+      if (live) {
+        var msg = 'Cart updated, ' + count + (Number(count) === 1 ? ' item' : ' items');
+        if (live.textContent !== msg) live.textContent = msg;
+      }
     }
 
     function bindAddToCartOpen() {
@@ -83,6 +96,17 @@
     function init() {
       bindCartToggle();
       bindAddToCartOpen();
+      bindRebuyCartChange();
+    }
+
+    function bindRebuyCartChange() {
+      if (window.__pbRebuyCountBound) return;
+      window.__pbRebuyCountBound = true;
+      document.addEventListener('rebuy:cart.change', function (event) {
+        var cart = event?.detail?.cart?.cart ?? event?.detail?.cart ?? null;
+        if (!cart || typeof cart.item_count === 'undefined') return;
+        syncMinicartCount({ detail: { resource: { item_count: cart.item_count } } });
+      });
     }
 
     if (document.readyState === 'loading') {
