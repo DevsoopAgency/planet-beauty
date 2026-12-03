@@ -239,6 +239,7 @@
                 "pb_pr_snippet": {
                   "type": "custom-liquid",
                   "name": "Power Reviews rating",
+                  "disabled": true,
                   "settings": {
                     "custom_liquid": "{% render 'pb-power-reviews', part: 'snippet' %}"
                   },
