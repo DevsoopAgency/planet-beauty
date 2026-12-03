@@ -51,6 +51,7 @@
         "slide_Wq6nBV": {
           "type": "_slide",
           "name": "Dennis Holiday Mask",
+          "disabled": true,
           "settings": {
             "media_type_1": "image",
             "image_1": "shopify://shop_images/Dennis_Banner_Holiday.jpg",
