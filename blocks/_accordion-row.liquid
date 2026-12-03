@@ -1,6 +1,17 @@
 
 {% assign block_settings = block.settings %}
 
+{%- comment -%} pb: render the row's content once; with 'Hide when empty' on, skip the whole row if it has no text (e.g. HOW TO with no How To). {%- endcomment -%}
+{%- capture accordion_row_content -%}{% content_for 'blocks' %}{%- endcapture -%}
+{%- assign accordion_row_text = accordion_row_content | strip_html | strip -%}
+{%- if block_settings.hide_when_empty and accordion_row_text == blank -%}
+  {%- assign accordion_row_hidden = true -%}
+{%- else -%}
+  {%- assign accordion_row_hidden = false -%}
+{%- endif -%}
+
+{%- unless accordion_row_hidden -%}
+
 {% capture accordion_row_children %}
   <details
     class="details"
@@ -27,7 +38,7 @@
     </summary>
 
     <div class="details-content">
-      {% content_for 'blocks' %}
+      {{ accordion_row_content }}
     </div>
   </details>
 {% endcapture %}
@@ -36,6 +47,7 @@
   open_by_default_on_desktop: block_settings.open_by_default,
   open_by_default_on_mobile: block_settings.open_by_default
 %}
+{%- endunless -%}
 
 {% stylesheet %}
   .details__icon {
@@ -67,6 +79,13 @@
       "type": "checkbox",
       "id": "open_by_default",
       "label": "t:settings.open_row_by_default",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_when_empty",
+      "label": "Hide when empty",
+      "info": "Hides this row when its content has no text, e.g. a product with no How To.",
       "default": false
     },
     {
