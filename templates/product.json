@@ -406,6 +406,7 @@
                   "type": "_accordion-row",
                   "settings": {
                     "heading": "HOW TO",
+                    "hide_when_empty": true,
                     "open_by_default": false,
                     "icon": "none",
                     "width": 20
