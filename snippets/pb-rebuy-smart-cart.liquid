@@ -21,6 +21,8 @@
 <script>
   (function () {
     localStorage.setItem('stores', 'yes_store');
+    // ADA 4.1.3: only announce when the count really changes (not on page load)
+var pbLastAnnounced = {{ cart.item_count | json }};
 
     function smartCartAvailable() {
       return typeof window.Rebuy !== 'undefined' && typeof window.Rebuy.SmartCart?.show === 'function';
@@ -70,13 +72,13 @@
         link.setAttribute('aria-label', base + ' ' + count);
       });
 
-      // ADA 4.1.3: announce through the header's existing status region
-      var live = document.querySelector('[data-testid="cart-count-live-region"]');
-      if (live) {
-        var msg = 'Cart updated, ' + count + (Number(count) === 1 ? ' item' : ' items');
-        if (live.textContent !== msg) live.textContent = msg;
+       // ADA 4.1.3: announce through the header's existing status region
+       var live = document.querySelector('[data-testid="cart-count-live-region"]');
+      if (live && Number(count) !== pbLastAnnounced) {
+       pbLastAnnounced = Number(count);
+      live.textContent = 'Cart updated, ' + count + (Number(count) === 1 ? ' item' : ' items');
+       }
       }
-    }
 
     function bindAddToCartOpen() {
       document.addEventListener('cart:update', function (event) {
