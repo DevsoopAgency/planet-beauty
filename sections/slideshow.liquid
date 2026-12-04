@@ -69,6 +69,8 @@
 
 <div class="section-background color-{{ section.settings.color_scheme }}"></div>
 <div
+  role="region"
+  aria-label="{{ 'accessibility.slideshow' | t | escape }}"
   class="slideshow-section spacing-style section {{ section_width_class }} color-{{ section.settings.color_scheme }} disable-section-top-offset"
   style="{% render 'spacing-padding', settings: section.settings %}; --slideshow-gap: {{ section.settings.slideshow_gap }}px;{% if rounded_slide_corners %} --corner-radius: {{ section.settings.corner_radius }}px;{% endif %}{% if section.settings.slide_height == 'custom' %} --custom-height-mobile: {{ section.settings.custom_height_mobile }}dvh; --custom-height-desktop: {{ section.settings.custom_height_desktop }}dvh;{% endif %}"
 >
@@ -78,7 +80,6 @@
       assign slideshow_style = '--custom-height-mobile: ' | append: section.settings.custom_height_mobile | append: 'dvh; --custom-height-desktop: ' | append: section.settings.custom_height_desktop | append: 'dvh;'
     endif
   -%}
-  <h2 class="visually-hidden">{{ 'accessibility.slideshow' | t }}</h2>
   {% render 'slideshow',
     class: slideshow_class,
     controls: controls,
