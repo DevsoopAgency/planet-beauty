@@ -364,3 +364,10 @@ footer .pb-privacy-choices-link span {
 .rte h2.pb-was-h1 {
   margin-top: 0;
 }
+
+/* ADA Batch 2 #9 (Dec 4, 2026): Boost card regular (compare-at) price was
+   #7a7a7a on white = 4.29:1. Now #6e6e6e = 5.1:1. Rollback: delete this rule. */
+.boost-sd__product-item .boost-sd__format-currency--price-compare,
+.boost-sd__product-item .boost-sd__format-currency--price-compare * {
+  color: #6e6e6e !important;
+}
