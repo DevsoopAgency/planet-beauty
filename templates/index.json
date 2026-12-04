@@ -2323,7 +2323,7 @@
             "text_about_label": {
               "type": "text",
               "settings": {
-                "text": "<h6>OUR PROMISE</h6>",
+                "text": "<p>OUR PROMISE</p>",
                 "width": "fit-content",
                 "max_width": "normal",
                 "alignment": "left",
@@ -2800,7 +2800,7 @@
                         "text_jTBkyz": {
                           "type": "text",
                           "settings": {
-                            "text": "<h5>Sarah M.</h5>",
+                            "text": "<p>Sarah M.</p>",
                             "width": "100%",
                             "max_width": "normal",
                             "alignment": "left",
@@ -3109,7 +3109,7 @@
                         "text_7UJ3rP": {
                           "type": "text",
                           "settings": {
-                            "text": "<h5>Jessica L.</h5>",
+                            "text": "<p>Jessica L.</p>",
                             "width": "100%",
                             "max_width": "normal",
                             "alignment": "left",
@@ -3303,7 +3303,7 @@
                     "text_nJtUCx": {
                       "type": "text",
                       "settings": {
-                        "text": "<h5>Jessica L.</h5>",
+                        "text": "<p>Jessica L.</p>",
                         "width": "100%",
                         "max_width": "normal",
                         "alignment": "left",
@@ -3579,7 +3579,7 @@
                         "text_79YtAV": {
                           "type": "text",
                           "settings": {
-                            "text": "<h5>Amanda K.</h5>",
+                            "text": "<p>Amanda K.</p>",
                             "width": "100%",
                             "max_width": "normal",
                             "alignment": "left",
@@ -3773,7 +3773,7 @@
                     "text_TDUiAG": {
                       "type": "text",
                       "settings": {
-                        "text": "<h5>Amanda K.</h5>",
+                        "text": "<p>Amanda K.</p>",
                         "width": "100%",
                         "max_width": "normal",
                         "alignment": "left",
