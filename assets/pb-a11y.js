@@ -314,3 +314,64 @@
     });
   }
 })();
+
+/* ==========================================================================
+   ADA Batch 2 (Dec 4, 2026), approved by Marcelo Dec 3.
+   #6 Rebuy widget quantity boxes named "Quantity, <product>" (not the cart).
+   #10 Boost price slider handles named "Minimum price" / "Maximum price".
+   Mobile sticky "Add to cart" bar button named "Add to cart, <product>".
+   Rollback: restore the previous pb-a11y.js (saved Dec 4 before this edit).
+   ========================================================================== */
+(function () {
+  if (window.__pbAdaBatch2) return;
+  window.__pbAdaBatch2 = true;
+
+  function clean(t) { return (t || '').replace(/\s+/g, ' ').trim(); }
+  function setOurs(el, label) {
+    if (!el || !label) return;
+    var cur = el.getAttribute('aria-label');
+    if (cur && !el.hasAttribute('data-pb-name')) return; /* never override an app's own name */
+    if (cur !== label) {
+      el.setAttribute('aria-label', label);
+      el.setAttribute('data-pb-name', '');
+    }
+  }
+
+  function run() {
+    /* #6 Rebuy widget quantity boxes */
+    document.querySelectorAll('.rebuy-widget input[type="number"], .rebuy-widget input[class*="quantity"], .rebuy-widget select[class*="quantity"]').forEach(function (el) {
+      if (el.closest('#rebuy-cart, .rebuy-cart')) return;
+      if (el.id && document.querySelector('label[for="' + el.id + '"]')) return;
+      var block = el.closest('.rebuy-product-block');
+      var title = block && block.querySelector('.rebuy-product-title');
+      setOurs(el, title ? 'Quantity, ' + clean(title.textContent) : 'Quantity');
+    });
+
+    /* #10 Boost price range slider handles */
+    document.querySelectorAll('.noUi-handle[role="slider"]').forEach(function (h) {
+      if (h.getAttribute('aria-labelledby')) return;
+      if (h.classList.contains('noUi-handle-lower')) setOurs(h, 'Minimum price');
+      else if (h.classList.contains('noUi-handle-upper')) setOurs(h, 'Maximum price');
+    });
+
+    /* Sticky "Add to cart" bar: the text is hidden on phones, so name it */
+    document.querySelectorAll('.sticky-add-to-cart__button').forEach(function (btn) {
+      var h1 = document.querySelector('main h1') || document.querySelector('h1');
+      var product = clean(h1 && h1.textContent);
+      var shown = clean(btn.innerText);
+      var action = shown ? shown.charAt(0).toUpperCase() + shown.slice(1).toLowerCase() : (btn.disabled ? 'Sold out' : 'Add to cart');
+      setOurs(btn, product ? action + ', ' + product : action);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+  if (window.MutationObserver) {
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; run(); });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  }
+})();
