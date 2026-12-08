@@ -465,3 +465,39 @@
     }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
   }
 })();
+/* Batch 3 S2 (Dec 8): #6 slideshow dots/thumbnails use aria-current, #7 landmark labels + header list + PDP image scroller */
+(function () {
+  if (window.__pbAdaS2) return; window.__pbAdaS2 = true;
+  function fixSelected(el) {
+    if (!el.hasAttribute('aria-selected')) return;
+    var on = el.getAttribute('aria-selected') === 'true';
+    el.removeAttribute('aria-selected');
+    if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
+  }
+  function run() {
+    document.querySelectorAll('slideshow-controls button[aria-selected]').forEach(fixSelected);
+    var bar = document.querySelector('aside.announcement-bar:not([aria-label])');
+    if (bar) bar.setAttribute('aria-label', 'Announcements');
+    document.querySelectorAll('.menu__details > nav.details-content:not([aria-label])').forEach(function (nav) {
+      var sum = nav.parentElement.querySelector('summary');
+      var name = sum ? sum.textContent.split('\n').map(function (s) { return s.trim(); }).filter(Boolean)[0] : '';
+      if (name) nav.setAttribute('aria-label', name);
+    });
+    document.querySelectorAll('ul.overflow-menu > li[role="presentation"]').forEach(function (li) { li.removeAttribute('role'); });
+    var slides = document.querySelector('media-gallery slideshow-slides[tabindex="-1"]');
+    if (slides && slides.scrollWidth > slides.clientWidth + 2) {
+      slides.setAttribute('tabindex', '0');
+      if (!slides.hasAttribute('aria-label')) slides.setAttribute('aria-label', 'Product images');
+    }
+  }
+  var queued = false;
+  function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; run(); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  new MutationObserver(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (m.type === 'attributes' && m.attributeName === 'aria-selected' && m.target.closest && m.target.closest('slideshow-controls')) { fixSelected(m.target); continue; }
+      queue(); return;
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected', 'role', 'tabindex'] });
+})();
