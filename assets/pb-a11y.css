@@ -371,3 +371,11 @@ footer .pb-privacy-choices-link span {
 .boost-sd__product-item .boost-sd__format-currency--price-compare * {
   color: #6e6e6e !important;
 }
+/* Batch 3 S2 (Dec 8) #6: active slideshow dot/thumbnail look follows aria-current (set by pb-a11y.js) */
+.slideshow-controls__dots button[aria-current='true'] { --color: var(--color-active); }
+.slideshow-controls__dots button[aria-current='true']::after { box-shadow: inset 0 0 0 1.5px hsl(0 0% 0% / 0.4); }
+.slideshow-controls__thumbnails .slideshow-control[aria-current='true'] { outline: var(--focus-outline-width) solid currentcolor; outline-offset: calc(var(--focus-outline-offset) / 2); border: var(--style-border-width) solid rgb(var(--color-border-rgb) / var(--media-border-opacity)); }
+/* Batch 3 S2 (Dec 8) #5: Judge.me lighter text #7B7B7B -> #666666 (4.23 -> 5.74:1 on white, 3.66 -> 4.97:1 on pink) */
+[style*="--jm-review-widget-lighter-text-color"] { --jm-review-widget-lighter-text-color: #666666 !important; }
+.jdgm-review-snippet-widget { --jdgm-snippet-lighter-text-color: #666666 !important; }
+.jm-verified-by-shop-badge__text { --jm-transparency-badge-color: #666666; }
