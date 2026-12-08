@@ -578,3 +578,19 @@
     if (el.getAttribute && el.getAttribute('aria-invalid') === 'true' && el.closest && el.closest(FORMS)) setErr(el, msgFor(el));
   }, true);
 })();
+/* Batch 3 S3 (Dec 8): #2 "You may also like" (cart) + "Your Kinda Vibe" (PDP) headings read as level 2 (they follow the H1) */
+(function () {
+  if (window.__pbAdaS3Head) return; window.__pbAdaS3Head = true;
+  function run() {
+    document.querySelectorAll('[id*="__product_recommendations"] h3:not([aria-level]), [id*="__product_list"] h3:not([aria-level])').forEach(function (h) {
+      var all = Array.prototype.filter.call(document.querySelectorAll('h1,h2,h3,h4,h5,h6'), function (x) { return x.offsetParent; });
+      var i = all.indexOf(h);
+      if (i > 0 && all[i - 1].tagName === 'H1') h.setAttribute('aria-level', '2');
+    });
+  }
+  var queued = false;
+  function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; run(); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  window.addEventListener('load', run);
+  new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true });
+})();
