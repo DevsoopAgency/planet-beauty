@@ -533,3 +533,48 @@
     }
   }, true);
 })();
+/* Batch 3 S3 (Dec 8): #9 contact + login forms show field errors in the page (aria-invalid + message), focus the first one */
+(function () {
+  if (window.__pbAdaS3Forms) return; window.__pbAdaS3Forms = true;
+  var FORMS = '#pbct-form, #customer_login';
+  function msgFor(el) {
+    var v = (el.value || '').trim();
+    if (el.type === 'email') return !v ? 'Enter your email address.' : (el.validity && el.validity.typeMismatch ? 'Enter a valid email address, like name@example.com.' : '');
+    if (el.type === 'password') return v ? '' : 'Enter your password.';
+    return v ? '' : 'This field is required.';
+  }
+  function setErr(el, msg) {
+    var id = 'pb-err-' + (el.id || el.name || '').replace(/[^\w-]/g, '_');
+    var p = document.getElementById(id);
+    if (!msg) {
+      if (p) p.remove();
+      el.removeAttribute('aria-invalid');
+      var d = (el.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== id; }).join(' ');
+      if (d) el.setAttribute('aria-describedby', d); else el.removeAttribute('aria-describedby');
+      return;
+    }
+    if (!p) {
+      p = document.createElement('p');
+      p.id = id; p.className = 'pb-field-error';
+      p.style.cssText = 'color:#b3261e;font-size:14px;line-height:1.4;margin:6px 0 0;';
+      el.insertAdjacentElement('afterend', p);
+    }
+    p.textContent = msg;
+    el.setAttribute('aria-invalid', 'true');
+    var ids = (el.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+    if (ids.indexOf(id) < 0) { ids.push(id); el.setAttribute('aria-describedby', ids.join(' ')); }
+  }
+  window.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f.matches || !f.matches(FORMS)) return;
+    var first = null;
+    f.querySelectorAll('input[required], textarea[required], select[required]').forEach(function (el) {
+      var m = msgFor(el); setErr(el, m); if (m && !first) first = el;
+    });
+    if (first) { e.preventDefault(); e.stopImmediatePropagation(); first.focus(); }
+  }, true);
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.getAttribute && el.getAttribute('aria-invalid') === 'true' && el.closest && el.closest(FORMS)) setErr(el, msgFor(el));
+  }, true);
+})();
