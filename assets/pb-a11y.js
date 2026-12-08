@@ -269,7 +269,7 @@
     if (lastCount === null) { lastCount = n; return; }
     if (n !== lastCount) {
       lastCount = n;
-      announce('Cart updated: ' + n + (n === 1 ? ' item' : ' items'));
+      /* Batch 3 #1 (Dec 8): header status region announces cart changes */
     }
   }
 
