@@ -501,3 +501,35 @@
     }
   }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected', 'role', 'tabindex'] });
 })();
+/* Batch 3 S3 (Dec 8): #8 desktop mega menu opens on Enter/Space/ArrowDown, not on Tab focus; Escape closes */
+(function () {
+  if (window.__pbAdaS3Menu) return; window.__pbAdaS3Menu = true;
+  var TOP = 'header-menu a.menu-list__link[aria-haspopup="true"]';
+  var opening = false;
+  function topLink(t) { return t && t.matches && t.matches(TOP) && !t.closest('[slot="overflow"]') ? t : null; }
+  function block(e) { if (!opening && topLink(e.target)) e.stopPropagation(); }
+  window.addEventListener('focus', block, true);
+  window.addEventListener('focusin', block, true);
+  function setOpen(link, open) {
+    var li = link.closest('.menu-list__list-item');
+    if (!li) return;
+    opening = true;
+    li.dispatchEvent(new PointerEvent(open ? 'pointerenter' : 'pointerleave', { bubbles: false }));
+    opening = false;
+  }
+  document.addEventListener('keydown', function (e) {
+    var link = topLink(e.target);
+    if (link) {
+      var isOpen = link.getAttribute('aria-expanded') === 'true';
+      if (e.key === ' ' || e.key === 'ArrowDown' || (e.key === 'Enter' && !isOpen)) { e.preventDefault(); if (!isOpen) setOpen(link, true); return; }
+      if (e.key === 'Escape' && isOpen) { e.preventDefault(); setOpen(link, false); return; }
+      return;
+    }
+    if (e.key === 'Escape' && e.target.closest) {
+      var sub = e.target.closest('header-menu .menu-list__submenu');
+      var li = sub && sub.closest('.menu-list__list-item');
+      var top = li && li.querySelector(TOP);
+      if (top) { e.preventDefault(); top.focus(); setOpen(top, false); }
+    }
+  }, true);
+})();
