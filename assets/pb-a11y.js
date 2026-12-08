@@ -375,3 +375,93 @@
     }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
   }
 })();
+/* ==========================================================================
+   ADA Batch 3 (Dec 8, 2026), approved by Marcelo Dec 4 ("Approved batch 3").
+   #4 Boost pagination: nav landmark "Pagination", buttons named "Page N",
+   aria-current on the current page, "Page N of M loaded" announced and focus
+   moved to the top of the product grid after a page change.
+   Rollback: restore the previous pb-a11y.js (saved Dec 8 before this edit).
+   ========================================================================== */
+(function () {
+  if (window.__pbAdaBatch3) return;
+  window.__pbAdaBatch3 = true;
+
+  var status;
+  function say(msg) {
+    if (!status || !document.body.contains(status)) {
+      status = document.createElement('div');
+      status.id = 'pb-a11y-page-status';
+      status.className = 'visually-hidden';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      status.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(status);
+    }
+    status.textContent = '';
+    setTimeout(function () { status.textContent = msg; }, 150);
+  }
+
+  var lastPage = null;
+  var pagerUsedAt = 0;
+
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.boost-sd__pagination')) pagerUsedAt = Date.now();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.boost-sd__pagination')) pagerUsedAt = Date.now();
+  }, true);
+
+  function set(el, attr, val) {
+    if (el.getAttribute(attr) !== val) el.setAttribute(attr, val);
+  }
+
+  function run() {
+    var pager = document.querySelector('.boost-sd__pagination');
+    if (!pager) return;
+    set(pager, 'role', 'navigation');
+    set(pager, 'aria-label', 'Pagination');
+
+    var current = null;
+    var total = 0;
+    pager.querySelectorAll('.boost-sd__pagination-number').forEach(function (btn) {
+      var n = parseInt((btn.textContent || '').trim(), 10);
+      if (isNaN(n)) {
+        set(btn, 'aria-hidden', 'true');
+        return;
+      }
+      if (n > total) total = n;
+      if (btn.classList.contains('boost-sd__pagination-number--active')) {
+        current = n;
+        set(btn, 'aria-current', 'page');
+        set(btn, 'aria-label', 'Page ' + n + ', current page');
+      } else {
+        if (btn.hasAttribute('aria-current')) btn.removeAttribute('aria-current');
+        set(btn, 'aria-label', 'Page ' + n);
+      }
+    });
+    if (current === null) return;
+
+    if (lastPage !== null && current !== lastPage && Date.now() - pagerUsedAt < 15000) {
+      pagerUsedAt = 0;
+      say('Page ' + current + (total ? ' of ' + total : '') + ' loaded');
+      var grid = document.querySelector('.boost-sd__product-list');
+      if (grid) {
+        set(grid, 'tabindex', '-1');
+        set(grid, 'aria-label', 'Products, page ' + current);
+        grid.focus();
+      }
+    }
+    lastPage = current;
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+  if (window.MutationObserver) {
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; run(); });
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  }
+})();
