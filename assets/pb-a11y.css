@@ -379,3 +379,5 @@ footer .pb-privacy-choices-link span {
 [style*="--jm-review-widget-lighter-text-color"] { --jm-review-widget-lighter-text-color: #666666 !important; }
 .jdgm-review-snippet-widget { --jdgm-snippet-lighter-text-color: #666666 !important; }
 .jm-verified-by-shop-badge__text { --jm-transparency-badge-color: #666666; }
+/* Batch 3 (Dec 9) #10: button that opens the Attentive sign-up for keyboard shoppers (only added by pb-a11y.js when needed) */
+.pb-attn-open { position: fixed; left: 16px; bottom: 88px; z-index: 2147483000; padding: 10px 16px; border: 0; border-radius: 999px; background: #B0005E; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer; box-shadow: 0 2px 8px hsl(0 0% 0% / 0.25); } .pb-attn-open:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
