@@ -594,3 +594,6 @@
   window.addEventListener('load', run);
   new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+/* Batch 3 (Dec 8) #1b: when Rebuy Smart Cart is running, only Rebuy's cart message is spoken (theme "Added" + header cart status go quiet) */
+(function () { if (window.__pbAdaCartQuiet) return; window.__pbAdaCartQuiet = true; function rebuyOn() { return !!(window.Rebuy && window.Rebuy.SmartCart && typeof window.Rebuy.SmartCart.show === 'function'); } function quiet() { if (!rebuyOn()) return; document.querySelectorAll('header-actions [data-testid="cart-count-live-region"], product-form-component [ref="liveRegion"]').forEach(function (el) { if (el.getAttribute('aria-live') === 'off') return; el.setAttribute('aria-live', 'off'); el.removeAttribute('role'); }); } document.addEventListener('rebuy:ready', quiet); window.addEventListener('load', quiet); var queued = false; new MutationObserver(function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; quiet(); }); }).observe(document.documentElement, { childList: true, subtree: true }); quiet(); })();
