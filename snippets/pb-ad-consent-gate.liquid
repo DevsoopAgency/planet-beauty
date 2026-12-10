@@ -1,0 +1,111 @@
+{%- comment -%}
+  pb-ad-consent-gate (Ace, built Nov 19 2026; live Dec 10 2026, Marcelo "Approved A2" Dec 9). Scope: Meta + TikTok only.
+  Why: in California OneTrust is opt-out, so all groups are ON before any choice, and
+  "X / Continue without Accepting" also saves them ON. Shopify consent mirrors that, so
+  Meta and TikTok fired before any banner choice.
+  What this does:
+    1. Keeps our own first-party flag `pb_ad_consent`:
+         "1" only after an affirmative choice: Accept / Allow all, or Save preferences
+             with Targeting (C0004) on.
+         "0" after Reject All, Save preferences with C0004 off, a later opt-out, or GPC.
+         Missing (no choice, X) = treated as NO.
+    2. Holds back Meta's browser pixel (fbevents.js, from the Facebook & Instagram app
+       pixel, which runs in the top page) until the flag is "1". If the shopper accepts
+       on this page, the held script is inserted right away (no reload needed).
+  The TikTok custom pixel reads the same flag itself (browser.cookie.get).
+  Must render right after 'onetrust-head' and BEFORE 'consent-gated-tags' and
+  {{ content_for_header }}.
+  Does NOT touch: Google, Attentive, Rebuy, Awin/ShareASale, Refersion, Klaviyo,
+  OneTrust geo rules, the banner, or Shopify's consent sync.
+  Rollback: remove the render line in layout/theme.liquid (and this file).
+{%- endcomment -%}
+<script type="text/javascript">
+  (function () {
+    var FLAG = 'pb_ad_consent';
+    var TARGETING = 'C0004';
+    var META_SRC = /(^|\/\/)connect\.facebook\.net\/[^\/]+\/(fbevents|sdk)\.js|connect\.facebook\.net\/signals\//;
+
+    function readFlag() {
+      var m = document.cookie.match(/(?:^|; )pb_ad_consent=([01])/);
+      return m ? m[1] : '';
+    }
+    function gpc() {
+      try { return navigator.globalPrivacyControl === true; } catch (e) { return false; }
+    }
+    function writeFlag(v) {
+      var secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = FLAG + '=' + v + '; path=/; max-age=31536000; SameSite=Lax' + secure;
+    }
+    function allowed() {
+      return !gpc() && readFlag() === '1';
+    }
+    window.planetBeautyAdConsent = allowed;
+
+    /* GPC always wins. */
+    if (gpc() && readFlag() !== '0') writeFlag('0');
+
+    /* ---- 1. Hold Meta's browser pixel until the flag is "1" ---- */
+    var held = [];
+    function isMeta(node) {
+      return !!(node && node.nodeName === 'SCRIPT' && node.src && META_SRC.test(node.src));
+    }
+    ['appendChild', 'insertBefore'].forEach(function (method) {
+      var original = Node.prototype[method];
+      Node.prototype[method] = function (node) {
+        if (isMeta(node) && !allowed()) {
+          held.push({ parent: this, node: node, ref: method === 'insertBefore' ? arguments[1] : null });
+          return node;
+        }
+        return original.apply(this, arguments);
+      };
+    });
+    function releaseHeld() {
+      if (!allowed()) return;
+      var queue = held.splice(0, held.length);
+      queue.forEach(function (h) {
+        var parent = (h.parent && h.parent.isConnected) ? h.parent : document.head;
+        if (h.ref && h.ref.parentNode === parent) parent.insertBefore(h.node, h.ref);
+        else parent.appendChild(h.node);
+      });
+    }
+
+    /* ---- 2. Record the shopper's affirmative choice ---- */
+    function targetingOn() {
+      var g = window.OnetrustActiveGroups || window.OptanonActiveGroups || '';
+      return g.indexOf(TARGETING) > -1;
+    }
+    var pending = null; // 'accept' | 'reject' | 'save'
+    var YES = '#onetrust-accept-btn-handler, #accept-recommended-btn-handler, .ot-pc-accept-all-handler';
+    var NO = '#onetrust-reject-all-handler, .ot-pc-refuse-all-handler';
+    var SAVE = '.save-preference-btn-handler';
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null;
+      if (!t) return;
+      if (t.closest(YES)) pending = 'accept';
+      else if (t.closest(NO)) pending = 'reject';
+      else if (t.closest(SAVE)) pending = 'save';
+      else return;
+      setTimeout(settle, 400); // fallback if OneTrustGroupsUpdated is late
+    }, true);
+
+    function settle() {
+      if (!pending) return;
+      var choice = pending;
+      pending = null;
+      if (gpc()) { writeFlag('0'); return; }
+      if (choice === 'reject') writeFlag('0');
+      else if (choice === 'accept') writeFlag('1');
+      else writeFlag(targetingOn() ? '1' : '0'); // saved preferences
+      releaseHeld();
+    }
+
+    /* After any OneTrust update: settle a pending click, and honour a later opt-out
+       (e.g. Targeting switched off in "Your Privacy Choices"). X never sets "1". */
+    function onGroupsUpdated() {
+      if (pending) { settle(); return; }
+      if (readFlag() === '1' && !targetingOn()) writeFlag('0');
+    }
+    window.addEventListener('OneTrustGroupsUpdated', onGroupsUpdated);
+    document.addEventListener('OneTrustGroupsUpdated', onGroupsUpdated);
+  })();
+</script>
