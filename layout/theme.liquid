@@ -17,6 +17,7 @@
       Order: onetrust-head → consent-gated-tags → onetrust-shopify-privacy.
     {%- endcomment -%}
     {%- render 'onetrust-head' -%}
+    {%- render 'pb-ad-consent-gate' -%}
     {%- render 'consent-gated-tags' -%}
     {%- render 'onetrust-shopify-privacy' -%}
     {%- comment -%} pb-tag-assistant-shim: must stay before content_for_header (see snippet for why / how to remove) {%- endcomment -%}
