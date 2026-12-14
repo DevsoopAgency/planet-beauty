@@ -12,6 +12,41 @@
     "slideshow_hNjgrd": {
       "type": "slideshow",
       "blocks": {
+        "slide_9qcNwA": {
+          "type": "_slide",
+          "name": "SkinMedica",
+          "settings": {
+            "media_type_1": "image",
+            "image_1": "shopify://shop_images/GWP_Skinmedica_Desktop_banner_1600x500_2x_6406c627-b982-4786-8f67-0d788dbe5a08.png",
+            "mobile_image_1": "shopify://shop_images/GWP_Skinmedica_Mobile_banner_800x1000_2x_4a539a78-d5e4-456e-b09e-77d579d0b223.png",
+            "link": "shopify://collections/skinmedica",
+            "open_in_new_tab": false,
+            "video_aspect_ratio": "auto",
+            "video_aspect_ratio_mobile": "inherit",
+            "content_direction": "column",
+            "vertical_on_mobile": true,
+            "horizontal_alignment": "flex-start",
+            "vertical_alignment": "center",
+            "align_baseline": false,
+            "horizontal_alignment_flex_direction_column": "center",
+            "vertical_alignment_flex_direction_column": "center",
+            "gap": 12,
+            "content_position_x": 50,
+            "content_position_y": 50,
+            "inherit_color_scheme": false,
+            "color_scheme": "scheme-6",
+            "color_scheme_mobile": "",
+            "toggle_overlay": false,
+            "overlay_color": "#00000026",
+            "overlay_style": "solid",
+            "gradient_direction": "to top",
+            "padding-block-start": 48,
+            "padding-block-end": 48,
+            "padding-inline-start": 48,
+            "padding-inline-end": 48
+          },
+          "blocks": {}
+        },
         "slide_YiCbye": {
           "type": "_slide",
           "name": "Black Friday 25",
@@ -617,6 +652,7 @@
         }
       },
       "block_order": [
+        "slide_9qcNwA",
         "slide_YiCbye",
         "slide_Wq6nBV",
         "slide_J6bCp7",
