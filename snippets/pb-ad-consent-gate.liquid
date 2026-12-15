@@ -1,5 +1,5 @@
 {%- comment -%}
-  pb-ad-consent-gate (Ace, built Nov 19 2026; live Dec 10 2026, Marcelo "Approved A2" Dec 9). Scope: Meta + TikTok only.
+  pb-ad-consent-gate (Ace, built Nov 19 2026; live Dec 10 2026, Marcelo "Approved A2" Dec 9). Scope: Meta + TikTok (+ Attentive tracking, step 3).
   Why: in California OneTrust is opt-out, so all groups are ON before any choice, and
   "X / Continue without Accepting" also saves them ON. Shopify consent mirrors that, so
   Meta and TikTok fired before any banner choice.
@@ -15,7 +15,12 @@
   The TikTok custom pixel reads the same flag itself (browser.cookie.get).
   Must render right after 'onetrust-head' and BEFORE 'consent-gated-tags' and
   {{ content_for_header }}.
-  Does NOT touch: Google, Attentive, Rebuy, Awin/ShareASale, Refersion, Klaviyo,
+  3. Attentive (Bahman Dec 11; live Dec 15, Marcelo "Approved" Dec 14): when the flag is "0" or GPC is on,
+     calls window.attentive.analytics.disable() on every page (covers returning shoppers),
+     so no browse/cart events go out. The sign-up pop-up is untouched. A later Accept
+     (flag "1") calls enable(). No choice / X: Attentive is left as is. Attentive's own IDs are
+     not deleted (tested Dec 14: deleting them restarts the tag as a new visitor and sends events).
+  Does NOT touch: Google, Rebuy, Awin/ShareASale, Refersion, Klaviyo,
   OneTrust geo rules, the banner, or Shopify's consent sync.
   Rollback: remove the render line in layout/theme.liquid (and this file).
 {%- endcomment -%}
@@ -107,5 +112,26 @@
     }
     window.addEventListener('OneTrustGroupsUpdated', onGroupsUpdated);
     document.addEventListener('OneTrustGroupsUpdated', onGroupsUpdated);
+
+    /* ---- 3. Attentive: no browse/cart tracking after Reject All or GPC ---- */
+    var attnDone = '';
+    function syncAttentive() {
+      var a = window.attentive && window.attentive.analytics;
+      if (!a) return false;
+      var want = (gpc() || readFlag() === '0') ? 'off' : (readFlag() === '1' ? 'on' : '');
+      if (!want || want === attnDone) return true;
+      try {
+        if (want === 'off' && typeof a.disable === 'function') a.disable();
+        if (want === 'on' && typeof a.enable === 'function') a.enable();
+        attnDone = want;
+      } catch (e) {}
+      return true;
+    }
+    var attnTries = 0;
+    var attnPoll = setInterval(function () {
+      attnTries++;
+      if ((syncAttentive() && attnDone) || attnTries > 300) clearInterval(attnPoll);
+    }, 50);
+    window.addEventListener('OneTrustGroupsUpdated', function () { setTimeout(syncAttentive, 450); });
   })();
 </script>
