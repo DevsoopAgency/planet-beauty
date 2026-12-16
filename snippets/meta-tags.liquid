@@ -118,14 +118,30 @@
   content="{{ og_description | escape }}"
 >
 
+{%- liquid
+  # pb title fix (Dec 2026): Shopify's page_title stops at 70 characters (mid-word). Use the full SEO title, or the name when the SEO title is blank.
+  assign pb_page_title = page_title
+  case request.page_type
+    when 'product'
+      assign pb_page_title = product.metafields.global.title_tag.value | default: product.title | escape
+    when 'collection'
+      if collection
+        assign pb_page_title = collection.metafields.global.title_tag.value | default: collection.title | escape
+      endif
+    when 'page'
+      assign pb_page_title = page.metafields.global.title_tag.value | default: page.title | escape
+    when 'article'
+      assign pb_page_title = article.metafields.global.title_tag.value | default: article.title | escape
+  endcase
+-%}
 <title>
   {%- if request.page_type == 'search' -%}
     Search &ndash; {{ shop.name }}
   {%- else -%}
-    {{ page_title }}
+    {{ pb_page_title }}
     {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
     {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
-    {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+    {%- unless pb_page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
   {%- endif -%}
 </title>
 
