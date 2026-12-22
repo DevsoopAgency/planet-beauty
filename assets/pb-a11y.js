@@ -80,7 +80,7 @@
         return;
       }
       if (slide.getAttribute('aria-hidden') === 'true') {
-        slide.setAttribute('inert', '');
+        if (!slide.hasAttribute('inert')) slide.setAttribute('inert', '');
       } else {
         slide.removeAttribute('inert');
       }
@@ -88,7 +88,7 @@
 
     /* Rebuy homepage cards: aria-label on a generic div. Skip cart. */
     scope.querySelectorAll('.rebuy-product-block[aria-label]').forEach(function (el) {
-      if (inRebuyCart(el)) return;
+      if (inRebuyCart(el) || el.getAttribute('role') === 'group') return;
       el.setAttribute('role', 'group');
     });
 
