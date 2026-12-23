@@ -4,6 +4,58 @@
  * Does not touch #rebuy-cart / .rebuy-cart (Rebuy cart is configured in Rebuy).
  * Safe to remove with pb-a11y.css.
  */
+/* Speed (Dec 22): one shared observer for every ADA patch below, instead of one each.
+   Skips <head> churn and our own nodes. Urgent fixes (cart drawer, slides, pager, cart quiet)
+   still run on the next frame; label-only fixes run at most every 250ms, plus one sweep
+   after load when the browser is idle and after a resize. Fix logic is unchanged. */
+(function () {
+  if (window.__pbA11yHub) return;
+  var subs = [], frameQ = false, lazyT = null, mo = null, attrs = {};
+  function own(n) { return !!(n && (n.__pbOwn || (n.parentNode && n.parentNode.__pbOwn))); }
+  function allOwn(list) { for (var i = 0; i < list.length; i++) if (!own(list[i])) return false; return true; }
+  function call(sub) { try { sub.run(); } catch (e) { setTimeout(function () { throw e; }); } }
+  function runFrame() { frameQ = false; subs.forEach(function (x) { if (!x.lazy && x.dirty) { x.dirty = false; call(x); } }); }
+  function runLazy() { lazyT = null; subs.forEach(function (x) { if (x.lazy && x.dirty) { x.dirty = false; call(x); } }); }
+  function schedule() {
+    var f = false, l = false;
+    subs.forEach(function (x) { if (x.dirty) { if (x.lazy) l = true; else f = true; } });
+    if (f && !frameQ) { frameQ = true; requestAnimationFrame(runFrame); }
+    if (l && !lazyT) lazyT = setTimeout(function () { requestAnimationFrame(runLazy); }, 250);
+  }
+  function sweepAll(lazyOnly) { subs.forEach(function (x) { if (!lazyOnly || x.lazy) x.dirty = true; }); schedule(); }
+  function onRecords(list) {
+    var head = document.head;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i], t = m.target;
+      if (head && (t === head || head.contains(t))) continue;
+      if (own(t)) continue;
+      if (m.type === 'childList' && allOwn(m.addedNodes) && allOwn(m.removedNodes)) continue;
+      for (var j = 0; j < subs.length; j++) {
+        var x = subs[j];
+        if (x.off) continue;
+        if (x.sync && x.sync(m)) continue;
+        if (m.type === 'childList' ? x.childList : m.type === 'characterData' ? x.chars : x.attrs.indexOf(m.attributeName) > -1) x.dirty = true;
+      }
+    }
+    schedule();
+  }
+  function on(o) {
+    var x = { run: o.run, sync: o.sync, lazy: !!o.lazy, childList: o.childList !== false, chars: !!o.chars, attrs: o.attrs || [], dirty: false, off: false };
+    subs.push(x);
+    x.attrs.forEach(function (a) { attrs[a] = 1; });
+    if (!window.MutationObserver) return x;
+    if (!mo) mo = new MutationObserver(onRecords);
+    mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: Object.keys(attrs) });
+    return x;
+  }
+  window.addEventListener('load', function () {
+    var go = function () { sweepAll(false); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 1000);
+  });
+  var rz = null;
+  window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { sweepAll(true); }, 200); });
+  window.__pbA11yHub = { on: on, own: function (n) { if (n) n.__pbOwn = 1; return n; } };
+})();
 (function () {
   var QUICK_VIEW = 'Quick view';
   var NEXT_PAGE = 'Next page';
@@ -71,6 +123,10 @@
       el.removeAttribute('aria-expanded');
     });
 
+    fixSlides();
+    decorateRest(scope);
+  }
+  function fixSlides() {
     /* Hidden slideshow slides were aria-hidden but still tabbable.
        Resource-list cards (Shop by Category) stay clickable while peeking —
        the last slide never clears the slideshow's 70% visibility bar. */
@@ -85,7 +141,8 @@
         slide.removeAttribute('inert');
       }
     });
-
+  }
+  function decorateRest(scope) {
     /* Rebuy homepage cards: aria-label on a generic div. Skip cart. */
     scope.querySelectorAll('.rebuy-product-block[aria-label]').forEach(function (el) {
       if (inRebuyCart(el) || el.getAttribute('role') === 'group') return;
@@ -96,7 +153,7 @@
       if (inRebuyCart(label) || label.textContent.trim()) return;
       var block = label.closest('.rebuy-product-block');
       var title = block && block.querySelector('.rebuy-product-title');
-      var span = document.createElement('span');
+      var span = window.__pbA11yHub.own(document.createElement('span'));
       span.className = 'visually-hidden';
       span.textContent = title ? 'Include ' + title.textContent.trim() : 'Include this item';
       label.appendChild(span);
@@ -115,7 +172,7 @@
       if (inRebuyCart(label) || label.textContent.trim()) return;
       var text = label.getAttribute('title') || label.getAttribute('aria-label');
       if (!text) return;
-      var span = document.createElement('span');
+      var span = window.__pbA11yHub.own(document.createElement('span'));
       span.className = 'visually-hidden';
       span.textContent = text;
       label.appendChild(span);
@@ -138,17 +195,8 @@
     run();
   }
 
-  if (window.MutationObserver) {
-    var scheduled = false;
-    new MutationObserver(function () {
-      if (scheduled) return;
-      scheduled = true;
-      requestAnimationFrame(function () {
-        scheduled = false;
-        run();
-      });
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  }
+  window.__pbA11yHub.on({ lazy: true, run: run });
+  window.__pbA11yHub.on({ attrs: ['aria-hidden'], run: fixSlides });
 })();
 
 /* ==========================================================================
@@ -166,7 +214,7 @@
   var live;
   function liveRegion() {
     if (live && document.body.contains(live)) return live;
-    live = document.createElement('div');
+    live = window.__pbA11yHub.own(document.createElement('div'));
     live.id = 'pb-a11y-status';
     live.className = 'visually-hidden';
     live.setAttribute('role', 'status');
@@ -184,7 +232,7 @@
     announceTimer = setTimeout(function () { el.textContent = msg; }, 120);
   }
   function srSpan(text) {
-    var s = document.createElement('span');
+    var s = window.__pbA11yHub.own(document.createElement('span'));
     s.className = 'visually-hidden pb-sr';
     s.textContent = text;
     return s;
@@ -302,17 +350,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runAll);
   else runAll();
-  if (window.MutationObserver) {
-    var pending = false;
-    new MutationObserver(function () {
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(function () { pending = false; runAll(); });
-    }).observe(document.documentElement, {
-      childList: true, subtree: true, characterData: true,
-      attributes: true, attributeFilter: ['class', 'aria-hidden']
-    });
-  }
+  window.__pbA11yHub.on({ chars: true, attrs: ['class', 'aria-hidden'], run: runAll });
 })();
 
 /* ==========================================================================
@@ -366,14 +404,7 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
-  if (window.MutationObserver) {
-    var pending = false;
-    new MutationObserver(function () {
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(function () { pending = false; run(); });
-    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
-  }
+  window.__pbA11yHub.on({ lazy: true, attrs: ['disabled'], run: run });
 })();
 /* ==========================================================================
    ADA Batch 3 (Dec 8, 2026), approved by Marcelo Dec 4 ("Approved batch 3").
@@ -389,7 +420,7 @@
   var status;
   function say(msg) {
     if (!status || !document.body.contains(status)) {
-      status = document.createElement('div');
+      status = window.__pbA11yHub.own(document.createElement('div'));
       status.id = 'pb-a11y-page-status';
       status.className = 'visually-hidden';
       status.setAttribute('role', 'status');
@@ -456,14 +487,7 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
-  if (window.MutationObserver) {
-    var pending = false;
-    new MutationObserver(function () {
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(function () { pending = false; run(); });
-    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
-  }
+  window.__pbA11yHub.on({ chars: true, attrs: ['class'], run: run });
 })();
 /* Batch 3 S2 (Dec 8): #6 slideshow dots/thumbnails use aria-current, #7 landmark labels + header list + PDP image scroller */
 (function () {
@@ -490,16 +514,11 @@
       if (!slides.hasAttribute('aria-label')) slides.setAttribute('aria-label', 'Product images');
     }
   }
-  var queued = false;
-  function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; run(); }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
-  new MutationObserver(function (list) {
-    for (var i = 0; i < list.length; i++) {
-      var m = list[i];
-      if (m.type === 'attributes' && m.attributeName === 'aria-selected' && m.target.closest && (m.target.closest('slideshow-controls') || m.target.classList.contains('dialog-thumbnails-list__thumbnail'))) { fixSelected(m.target); continue; }
-      queue(); return;
-    }
-  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected', 'role', 'tabindex'] });
+  window.__pbA11yHub.on({ lazy: true, attrs: ['aria-selected', 'role', 'tabindex'], run: run, sync: function (m) {
+    if (m.type === 'attributes' && m.attributeName === 'aria-selected' && m.target.closest && (m.target.closest('slideshow-controls') || m.target.classList.contains('dialog-thumbnails-list__thumbnail'))) { fixSelected(m.target); return true; }
+    return false;
+  } });
 })();
 /* Batch 3 S3 (Dec 8): #8 desktop mega menu opens on Enter/Space/ArrowDown, not on Tab focus; Escape closes */
 (function () {
@@ -554,7 +573,7 @@
       return;
     }
     if (!p) {
-      p = document.createElement('p');
+      p = window.__pbA11yHub.own(document.createElement('p'));
       p.id = id; p.className = 'pb-field-error';
       p.style.cssText = 'color:#b3261e;font-size:14px;line-height:1.4;margin:6px 0 0;';
       el.insertAdjacentElement('afterend', p);
@@ -582,27 +601,26 @@
 (function () {
   if (window.__pbAdaS3Head) return; window.__pbAdaS3Head = true;
   function run() {
+    var all = null;
     document.querySelectorAll('[id*="__product_recommendations"] h3:not([aria-level]), [id*="__product_list"] h3:not([aria-level])').forEach(function (h) {
-      var all = Array.prototype.filter.call(document.querySelectorAll('h1,h2,h3,h4,h5,h6'), function (x) { return x.offsetParent; });
+      if (!all) all = Array.prototype.filter.call(document.querySelectorAll('h1,h2,h3,h4,h5,h6'), function (x) { return x.offsetParent; });
       var i = all.indexOf(h);
       if (i > 0 && all[i - 1].tagName === 'H1') h.setAttribute('aria-level', '2');
     });
   }
-  var queued = false;
-  function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; run(); }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   window.addEventListener('load', run);
-  new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true });
+  window.__pbA11yHub.on({ lazy: true, run: run });
 })();
 
 /* Batch 3 (Dec 8) #1b: when Rebuy Smart Cart is running, only Rebuy's cart message is spoken (theme "Added" + header cart status go quiet) */
-(function () { if (window.__pbAdaCartQuiet) return; window.__pbAdaCartQuiet = true; function rebuyOn() { return !!(window.Rebuy && window.Rebuy.SmartCart && typeof window.Rebuy.SmartCart.show === 'function'); } function quiet() { if (!rebuyOn()) return; document.querySelectorAll('header-actions [data-testid="cart-count-live-region"], product-form-component [ref="liveRegion"]').forEach(function (el) { if (el.getAttribute('aria-live') === 'off') return; el.setAttribute('aria-live', 'off'); el.removeAttribute('role'); }); } document.addEventListener('rebuy:ready', quiet); window.addEventListener('load', quiet); var queued = false; new MutationObserver(function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; quiet(); }); }).observe(document.documentElement, { childList: true, subtree: true }); quiet(); })();
+(function () { if (window.__pbAdaCartQuiet) return; window.__pbAdaCartQuiet = true; function rebuyOn() { return !!(window.Rebuy && window.Rebuy.SmartCart && typeof window.Rebuy.SmartCart.show === 'function'); } function quiet() { if (!rebuyOn()) return; document.querySelectorAll('header-actions [data-testid="cart-count-live-region"], product-form-component [ref="liveRegion"]').forEach(function (el) { if (el.getAttribute('aria-live') === 'off') return; el.setAttribute('aria-live', 'off'); el.removeAttribute('role'); }); } document.addEventListener('rebuy:ready', quiet); window.addEventListener('load', quiet); window.__pbA11yHub.on({ run: quiet }); quiet(); })();
 
 /* Batch 3 (Dec 9) #10: Attentive sign-up pop-up: a shopper already using the keyboard keeps their place; the unit opens from a labeled button instead. Mouse/touch visits unchanged. */
-(function () { if (window.__pbAdaAttn) return; window.__pbAdaAttn = true; var KEYS = { Tab: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Enter: 1, ' ': 1 }; var kb = false, last = null, opening = false, handled = false, btn = null; window.addEventListener('keydown', function (e) { if (KEYS[e.key]) kb = true; }, true); ['pointerdown', 'touchstart'].forEach(function (t) { window.addEventListener(t, function (e) { if (e.isTrusted) kb = false; }, true); }); document.addEventListener('focusin', function (e) { var t = e.target; if (!t || t === document.body || t.id === 'attentive_creative' || (t.closest && (t.closest('#attentive_overlay') || t.closest('#pb-attn-open')))) return; last = t; }, true); function api() { return window.__attentive && typeof window.__attentive.hide === 'function' && typeof window.__attentive.trigger === 'function' ? window.__attentive : null; } function backToShopper() { var t = (last && document.contains(last) && last.offsetParent !== null) ? last : btn; if (t) { try { t.focus({ preventScroll: true }); } catch (e) {} } } function makeButton() { if (btn) return btn; btn = document.createElement('button'); btn.type = 'button'; btn.id = 'pb-attn-open'; btn.className = 'pb-attn-open'; btn.textContent = 'Get 20% off – sign up for texts'; btn.addEventListener('click', function () { var a = api(); if (!a) return; opening = true; btn.setAttribute('aria-expanded', 'true'); a.trigger(); var tries = 0; (function focusUnit() { var f = document.getElementById('attentive_creative'); if (f) { try { f.focus(); } catch (e) {} return; } if (++tries < 40) setTimeout(focusUnit, 100); })(); }); btn.setAttribute('aria-expanded', 'false'); var skip = document.querySelector('a.skip-to-content-link, a[href="#MainContent"]'); if (skip && skip.parentNode) skip.parentNode.insertBefore(btn, skip.nextSibling); else document.body.insertBefore(btn, document.body.firstChild); return btn; } function onOverlay(o) { if (opening) return; if (handled || !kb) return; var a = api(); if (!a) return; handled = true; a.hide(); makeButton(); backToShopper(); setTimeout(backToShopper, 0); } new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var m = ms[i], j; for (j = 0; j < m.addedNodes.length; j++) { var n = m.addedNodes[j]; if (n.id === 'attentive_overlay') onOverlay(n); } for (j = 0; j < m.removedNodes.length; j++) { if (m.removedNodes[j].id === 'attentive_overlay' && opening) { opening = false; if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.focus({ preventScroll: true }); btn.addEventListener('blur', function () { if (btn) { btn.remove(); btn = null; } }, { once: true }); } } } } }).observe(document.body, { childList: true, subtree: true }); })();
+(function () { if (window.__pbAdaAttn) return; window.__pbAdaAttn = true; var KEYS = { Tab: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Enter: 1, ' ': 1 }; var kb = false, last = null, opening = false, handled = false, btn = null; window.addEventListener('keydown', function (e) { if (KEYS[e.key]) kb = true; }, true); ['pointerdown', 'touchstart'].forEach(function (t) { window.addEventListener(t, function (e) { if (e.isTrusted) kb = false; }, true); }); document.addEventListener('focusin', function (e) { var t = e.target; if (!t || t === document.body || t.id === 'attentive_creative' || (t.closest && (t.closest('#attentive_overlay') || t.closest('#pb-attn-open')))) return; last = t; }, true); function api() { return window.__attentive && typeof window.__attentive.hide === 'function' && typeof window.__attentive.trigger === 'function' ? window.__attentive : null; } function backToShopper() { var t = (last && document.contains(last) && last.offsetParent !== null) ? last : btn; if (t) { try { t.focus({ preventScroll: true }); } catch (e) {} } } function makeButton() { if (btn) return btn; btn = window.__pbA11yHub.own(document.createElement('button')); btn.type = 'button'; btn.id = 'pb-attn-open'; btn.className = 'pb-attn-open'; btn.textContent = 'Get 20% off – sign up for texts'; btn.addEventListener('click', function () { var a = api(); if (!a) return; opening = true; btn.setAttribute('aria-expanded', 'true'); a.trigger(); var tries = 0; (function focusUnit() { var f = document.getElementById('attentive_creative'); if (f) { try { f.focus(); } catch (e) {} return; } if (++tries < 40) setTimeout(focusUnit, 100); })(); }); btn.setAttribute('aria-expanded', 'false'); var skip = document.querySelector('a.skip-to-content-link, a[href="#MainContent"]'); if (skip && skip.parentNode) skip.parentNode.insertBefore(btn, skip.nextSibling); else document.body.insertBefore(btn, document.body.firstChild); return btn; } function onOverlay(o) { if (opening) return; if (handled || !kb) return; var a = api(); if (!a) return; handled = true; a.hide(); makeButton(); backToShopper(); setTimeout(backToShopper, 0); } window.__pbA11yHub.on({ childList: false, run: function () {}, sync: function (m) { var j; if (m.type !== 'childList') return false; for (j = 0; j < m.addedNodes.length; j++) { var n = m.addedNodes[j]; if (n.id === 'attentive_overlay') onOverlay(n); } for (j = 0; j < m.removedNodes.length; j++) { if (m.removedNodes[j].id === 'attentive_overlay' && opening) { opening = false; if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.focus({ preventScroll: true }); btn.addEventListener('blur', function () { if (btn) { btn.remove(); btn = null; } }, { once: true }); } } } return false; } }); })();
 
 /* Step 4 re-test (Dec 10): #19/#11 Tapcart app banner (phones) uses role=banner, so screen readers hear two page banners. Relabel it as a named region. Only runs if the banner is there. */
-(function(){function fix(){var t=document.getElementById('tapcart-web-banner');if(t&&t.getAttribute('role')==='banner'){t.setAttribute('role','region');if(!t.getAttribute('aria-label'))t.setAttribute('aria-label','Get the Planet Beauty app');}}fix();if(window.MutationObserver){var n=0;var mo=new MutationObserver(function(){fix();if(document.getElementById('tapcart-web-banner')&&++n>20)mo.disconnect();});mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['role']});setTimeout(function(){mo.disconnect();},30000);}})();
+(function(){function fix(){var t=document.getElementById('tapcart-web-banner');if(t&&t.getAttribute('role')==='banner'){t.setAttribute('role','region');if(!t.getAttribute('aria-label'))t.setAttribute('aria-label','Get the Planet Beauty app');}}fix();var n=0;var sub=window.__pbA11yHub.on({lazy:true,attrs:['role'],run:function(){fix();if(document.getElementById('tapcart-web-banner')&&++n>20)sub.off=true;}});setTimeout(function(){sub.off=true;},30000);})();
 
 /* Step 4 re-test (Dec 10): Judge.me review pop-up card "full review" link (role=button) has no name. Give it one. */
-(function(){function fix(){document.querySelectorAll('.jdgm-popup-card__full-rev-link').forEach(function(a){if(!a.getAttribute('aria-label')&&!(a.textContent||'').trim())a.setAttribute('aria-label','Read full review');});}fix();if(window.MutationObserver){new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){if(ms[i].addedNodes&&ms[i].addedNodes.length){fix();return;}}}).observe(document.body||document.documentElement,{childList:true,subtree:true});}})();
+(function(){function fix(){document.querySelectorAll('.jdgm-popup-card__full-rev-link').forEach(function(a){if(!a.getAttribute('aria-label')&&!(a.textContent||'').trim())a.setAttribute('aria-label','Read full review');});}fix();window.__pbA11yHub.on({lazy:true,run:fix});})();
