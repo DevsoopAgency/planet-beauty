@@ -385,3 +385,72 @@ footer .pb-privacy-choices-link span {
 .jm-button--primary { background-color: #B0005E !important; border-color: #B0005E !important; } .page-sca-storelocator .pb-store-locator { --color-primary: #B0005E; } .page-sca-storelocator .pb-store-locator .scasl-search-btn #bh-sl-submit { background-color: #B0005E !important; } .page-sca-storelocator .pb-store-locator .scasl-field a { color: #B0005E !important; } .page-sca-storelocator .pb-store-locator .bh-sl-title { color: #5F5E5A !important; }
 /* Step 4 re-test (Dec 10): WCAG 2.2 target size (2.5.8). Homepage slide dots 18x18 -> 24x24 hit area (dot itself unchanged, dots sit ~5px further apart); "SHOP NOW" links 22px -> 24px tall. */
 slideshow-controls .slideshow-control { min-width: 24px; min-height: 24px; } .collection-card__content > a.link.size-style { min-height: 24px; }
+
+/* PB speed (Dec 24): stop page shifting while apps and sliders load. CSS only.
+   1. Boost filter block: full width while its loading spinner shows (was 28px wide, then jumped).
+   2+3. Grid slider: use the slider layout from first paint, before grid-slider.js upgrades the
+        component. Mirrors exactly what grid-slider.js toggles, per breakpoint and setting. */
+
+/* 1. Boost product filter app block (collections, search) */
+.shopify-app-block[id*="__boost_ai_search_filter_product_filter"] {
+  width: 100%;
+  align-self: stretch;
+}
+
+/* 2+3. Grid slider before its script runs */
+@media (max-width: 749px) {
+  grid-slider-component[mobile-slider]:not(:defined) .grid-slider__track {
+    display: flex; flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    gap: var(--gs-gap-mobile, 12px);
+  }
+  grid-slider-component[mobile-slider]:not(:defined) .grid-slider__track > * {
+    flex: 0 0 auto; scroll-snap-align: start; max-width: none;
+    width: calc((100% - var(--gs-gap-mobile, 12px) * (var(--gs-columns-mobile, 1) - 1)) / (var(--gs-columns-mobile, 1) + var(--gs-peek-mobile, 0)));
+  }
+  grid-slider-component[mobile-slider][has-gutters]:not(:defined) .grid-slider__inner {
+    width: 100vw; margin-inline-start: calc(-1 * var(--gs-gutter-width, 0px)); overflow: hidden;
+  }
+  grid-slider-component[mobile-slider][has-gutters]:not(:defined) .grid-slider__track {
+    padding-inline: var(--gs-gutter-width, 0px); scroll-padding-inline-start: var(--gs-gutter-width, 0px);
+  }
+  grid-slider-component[mobile-slider]:not(:defined) .grid-slider__arrows { display: flex; }
+  .section-grid-slider grid-slider-component[mobile-slider]:not(:defined) .grid-slider__track > .card { height: auto; align-self: flex-start; }
+}
+@media (min-width: 750px) and (max-width: 1199px) {
+  grid-slider-component[tablet-slider]:not(:defined) .grid-slider__track {
+    display: flex; flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    gap: var(--gs-gap-tablet, 16px);
+  }
+  grid-slider-component[tablet-slider]:not(:defined) .grid-slider__track > * {
+    flex: 0 0 auto; scroll-snap-align: start; max-width: none;
+    width: calc((100% - var(--gs-gap-tablet, 16px) * (var(--gs-columns-tablet, 3) - 1)) / (var(--gs-columns-tablet, 3) + var(--gs-peek-tablet, 0)));
+  }
+  grid-slider-component[tablet-slider][has-gutters]:not(:defined) .grid-slider__inner {
+    width: 100vw; margin-inline-start: calc(-1 * var(--gs-gutter-width, 0px)); overflow: hidden;
+  }
+  grid-slider-component[tablet-slider][has-gutters]:not(:defined) .grid-slider__track {
+    padding-inline: var(--gs-gutter-width, 0px); scroll-padding-inline-start: var(--gs-gutter-width, 0px);
+  }
+  grid-slider-component[tablet-slider]:not(:defined) .grid-slider__arrows { display: flex; }
+}
+@media (min-width: 1200px) {
+  grid-slider-component[desktop-slider]:not(:defined) .grid-slider__track {
+    display: flex; flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    gap: var(--gs-gap-desktop, 16px);
+  }
+  grid-slider-component[desktop-slider]:not(:defined) .grid-slider__track > * {
+    flex: 0 0 auto; scroll-snap-align: start; max-width: none;
+    width: calc((100% - var(--gs-gap-desktop, 16px) * (var(--gs-columns-desktop, 4) - 1)) / (var(--gs-columns-desktop, 4) + var(--gs-peek-desktop, 0)));
+  }
+  grid-slider-component[desktop-slider][has-gutters]:not(:defined) .grid-slider__inner {
+    width: 100vw; margin-inline-start: calc(-1 * var(--gs-gutter-width, 0px)); overflow: hidden;
+  }
+  grid-slider-component[desktop-slider][has-gutters]:not(:defined) .grid-slider__track {
+    padding-inline: var(--gs-gutter-width, 0px); scroll-padding-inline-start: var(--gs-gutter-width, 0px);
+  }
+  grid-slider-component[desktop-slider]:not(:defined) .grid-slider__arrows { display: flex; }
+}
+/* Homepage grid slider: its section CSS centers the arrows on phones once visible; same before the script runs */
+@media screen and (max-width: 749px) {
+  #shopify-section-template--19476168638614__grid_slider_hTYj9P grid-slider-component:not(:defined) .grid-slider__arrows { justify-content: center; }
+}
