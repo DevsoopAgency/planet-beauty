@@ -455,9 +455,6 @@ slideshow-controls .slideshow-control { min-width: 24px; min-height: 24px; } .co
   #shopify-section-template--19476168638614__grid_slider_hTYj9P grid-slider-component:not(:defined) .grid-slider__arrows { justify-content: center; }
 }
 
-/* Site speed item 5 (Dec 28): render the footer at full size from the start, so it does not jump when it scrolls into view */
-footer .footer-content { content-visibility: visible; }
-
 /* PB speed item 5 (Dec 2026): stop two layout shifts on desktop while the page is still loading.
    1) Header: the theme's inline script sets data-menu-style="menu" on #header-component only after the
       whole header has streamed in. Until then the desktop header paints with the phone drawer + phone
