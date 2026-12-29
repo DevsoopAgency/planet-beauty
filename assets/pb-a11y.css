@@ -495,3 +495,8 @@ slideshow-controls .slideshow-control { min-width: 24px; min-height: 24px; } .co
     margin-inline-start: calc(clamp(44px, 7vw, var(--thumbnail-width, 72px)) + 14px);
   }
 }
+
+/* Site speed item 5 (Dec 28): popups that lock page scroll (Attentive) pin <body> to the screen height. The theme sizes
+   main from a 0 base, so it then collapsed to fit the screen and pulled the footer up into view (a big layout shift).
+   Size main from its content instead; it still grows to fill short pages. */
+.content-for-layout { flex: 1 0 auto; }
