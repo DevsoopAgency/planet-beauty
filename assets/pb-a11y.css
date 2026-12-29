@@ -454,3 +454,47 @@ slideshow-controls .slideshow-control { min-width: 24px; min-height: 24px; } .co
 @media screen and (max-width: 749px) {
   #shopify-section-template--19476168638614__grid_slider_hTYj9P grid-slider-component:not(:defined) .grid-slider__arrows { justify-content: center; }
 }
+
+/* Site speed item 5 (Dec 28): render the footer at full size from the start, so it does not jump when it scrolls into view */
+footer .footer-content { content-visibility: visible; }
+
+/* PB speed item 5 (Dec 2026): stop two layout shifts on desktop while the page is still loading.
+   1) Header: the theme's inline script sets data-menu-style="menu" on #header-component only after the
+      whole header has streamed in. Until then the desktop header paints with the phone drawer + phone
+      search, then jumps. These rules apply the theme's own "menu" rules until that attribute exists.
+      Mouse/trackpad screens only (touch devices get "drawer" from the script, so they are left alone). */
+@media screen and (min-width: 750px) and (hover: hover) and (pointer: fine) {
+  #header-component:not([data-menu-style]) .header__drawer { display: none; min-height: 0; }
+  #header-component:not([data-menu-style]) .search-action--hidden-on-menu { display: none; }
+  #header-component:not([data-menu-style]) .header__navigation-bar-row { display: none; }
+  #header-component:not([data-menu-style]) .header__column--right { gap: 8px; }
+  #header-component:not([data-menu-style]) .header__columns:has(.header__column--left header-menu) { --header-left: minmax(0, 1fr); --header-right: auto; }
+  #header-component:not([data-menu-style]) .header__column--left { min-width: 0; }
+  #header-component:not([data-menu-style]) .header__column--right header-actions { margin-inline-start: 0; }
+  #header-component:not([data-menu-style]) .header__column--right .search-action { margin-inline: 0; }
+}
+/*    Same idea for touch tablets (coarse pointer, 750px+): the script picks the "drawer" header there,
+      so apply the theme's drawer rules until the attribute exists. Phones already match via the theme's
+      own under-750px rules, so they are left alone. */
+@media screen and (min-width: 750px) and (pointer: coarse) {
+  #header-component:not([data-menu-style]) .header__column { display: contents; }
+  #header-component:not([data-menu-style]) :is(.header__row--top:not(.divider--page-width), .header__row--top.divider--page-width .header__columns) { border-bottom-width: var(--border-bottom-width-mobile); }
+  #header-component:not([data-menu-style]) .header__columns { display: flex; align-items: center; padding-block: 0; padding-inline: 0; column-gap: 0; }
+  #header-component:not([data-menu-style]) .header__columns .header-logo { order: 1; justify-content: flex-start; }
+  #header-component:not([data-menu-style]) .header__columns header-actions { order: 2; margin-inline-start: auto; }
+  #header-component:not([data-menu-style]) .header__columns .header__drawer { order: 3; margin-inline-start: 0; }
+  #header-component:not([data-menu-style]) .header__columns .search-action { display: none; }
+  #header-component:not([data-menu-style]) .header__drawer { display: flex; align-items: center; min-height: var(--header-drawer-min-height); line-height: 0; }
+  #header-component:not([data-menu-style]) header-actions { gap: 0; height: 38px; justify-self: flex-end; }
+  #header-component:not([data-menu-style]) .menu-drawer-container .header__icon--summary { width: 34px; height: 38px; min-height: 38px; padding: 0; }
+  #header-component:not([data-menu-style]) .search-action--hidden-on-drawer { display: none; }
+}
+/* 2) PDP gallery: the thumbnail column (slideshow-controls) arrives in the HTML after the main image, so
+      the image first paints full width, then shrinks when the thumbnails show up. Reserve the thumbnail
+      column (same width formula the theme uses: clamp(44px, 7vw, thumbnail width) + 14px padding) until
+      the thumbnails exist. Only products with 2+ images get thumbnails, hence the --slide-1 check. */
+@media screen and (min-width: 750px) {
+  .media-gallery--carousel slideshow-component[style*="--slide-1"]:not(:has(slideshow-controls)) > slideshow-container {
+    margin-inline-start: calc(clamp(44px, 7vw, var(--thumbnail-width, 72px)) + 14px);
+  }
+}
