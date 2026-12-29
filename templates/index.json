@@ -122,6 +122,7 @@
         "slide_kCkVMY": {
           "type": "_slide",
           "name": "Holiday banner ALL",
+          "disabled": true,
           "settings": {
             "media_type_1": "image",
             "image_1": "shopify://shop_images/Gifts_Desktop_banner_2880x960_1x_1e0a41db-91ec-46d2-961d-39cba536414f.png",
@@ -157,6 +158,7 @@
         "slide_XBcBRJ": {
           "type": "_slide",
           "name": "Holiday banner MEN",
+          "disabled": true,
           "settings": {
             "media_type_1": "image",
             "image_1": "shopify://shop_images/Men_s_desktop_banner_2880x960_1x_40c5ba34-28f4-46fe-9bbf-fef42ec9aab3.png",
@@ -370,6 +372,7 @@
         "slide_WB3TBG": {
           "type": "_slide",
           "name": "Rodial Holiday",
+          "disabled": true,
           "settings": {
             "media_type_1": "image",
             "image_1": "shopify://shop_images/Bee_Venom_Edit_2880x960_a383b636-6486-49d5-b583-dac62b066cbd.jpg",
@@ -511,6 +514,7 @@
         "slide_H9AYRR": {
           "type": "_slide",
           "name": "GHD Spped dryer",
+          "disabled": true,
           "settings": {
             "media_type_1": "image",
             "image_1": "shopify://shop_images/GHD_Hero_Banner.png",
