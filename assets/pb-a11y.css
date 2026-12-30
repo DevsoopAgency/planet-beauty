@@ -500,3 +500,7 @@ slideshow-controls .slideshow-control { min-width: 24px; min-height: 24px; } .co
    main from a 0 base, so it then collapsed to fit the screen and pulled the footer up into view (a big layout shift).
    Size main from its content instead; it still grows to fill short pages. */
 .content-for-layout { flex: 1 0 auto; }
+
+/* Site speed item 4 (Dec 30, Marcelo APPROVED in the privacy thread): cookie banner slides in with transform instead of animating "bottom", so nothing shifts. Same look and timing, no change to text, buttons or consent logic */
+@keyframes pb-ot-slide-up { from { transform: translateY(calc(100% + 1rem)); } to { transform: none; } }
+#onetrust-banner-sdk.otFloatingRoundedCorner { animation-name: pb-ot-slide-up !important; bottom: 1rem !important; }
